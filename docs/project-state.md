@@ -1,7 +1,7 @@
 # Project State: Compass Learning
 
 **Last Updated**: 2026-01-11
-**Current Stage**: Stage 5 Complete
+**Current Stage**: Stage 4 Complete
 
 ## Overview
 
@@ -14,7 +14,7 @@ This document tracks the current state of the Compass Learning project. Each Sta
 | 1 | Project Foundation | Complete | `stage-1-foundation` | All types and project scaffold ready |
 | 2 | AI Provider Layer | Complete | `stage-2-ai-provider` | OpenAI and Anthropic providers with tool use |
 | 3 | Content Extraction | Complete | `stage-3-content-extraction` | URL fetching with Readability extraction |
-| 4 | Backend API Routes | Not Started | `stage-4-api-routes` | |
+| 4 | Backend API Routes | Complete | `stage-4-api-routes` | Chat and fetch-url endpoints working |
 | 5 | Frontend Stores & Setup | Complete | `stage-5-frontend-setup` | Svelte stores and setup flow UI |
 | 6 | Learning Interface | Not Started | `stage-6-learning-interface` | |
 
@@ -33,6 +33,8 @@ This document tracks the current state of the Compass Learning project. Each Sta
 - Frontend stores for learner profile and conversation history
 - SetupForm and TopicInput UI components
 - Unit tests with Vitest
+- API endpoint: POST /api/chat (AI conversation)
+- API endpoint: POST /api/fetch-url (content extraction)
 
 ## How to Run
 
@@ -147,7 +149,50 @@ try {
 ```
 
 ### API Endpoints (Stage 4)
-*Not yet available.*
+
+Endpoints available at `src/routes/api/`:
+
+```typescript
+// POST /api/chat
+// Sends user choice to AI, returns structured response
+{
+  request: { profile, history, topic, userChoice },
+  response: AIResponse  // { explanation, checkIn?, options }
+}
+
+// POST /api/fetch-url
+// Extracts content from URL
+{
+  request: { url: string },
+  response: ExtractedContent  // { url, title, content, excerpt }
+}
+```
+
+**Usage:**
+```typescript
+// Chat with AI
+const response = await fetch('/api/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ profile, history, topic, userChoice })
+});
+const aiResponse = await response.json();
+
+// Fetch URL content
+const response = await fetch('/api/fetch-url', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ url: 'https://example.com/article' })
+});
+const content = await response.json();
+```
+
+**Error Responses:**
+```typescript
+// All errors follow this format:
+{ error: true, message: string, code: ErrorCode }
+// Codes: VALIDATION_ERROR, AI_PROVIDER_ERROR, CONTENT_FETCH_ERROR, UNKNOWN_ERROR
+```
 
 ### Frontend Stores (Stage 5)
 
@@ -344,6 +389,61 @@ Additional verification:
 - Uses `jsdom` for HTML parsing
 - Security: Blocks requests to localhost and private IP ranges
 - Returns plain text content (not HTML)
+
+### Stage 4: Backend API Routes - Completed 2026-01-11
+
+**What was implemented:**
+- POST /api/chat endpoint for AI conversation
+- POST /api/fetch-url endpoint for content extraction
+- Request validation with structured error responses
+- User-friendly error messages mapped from internal errors
+- Logging per project standards (INFO for requests, ERROR for failures)
+
+**Files created:**
+- `src/routes/api/chat/+server.ts` - Chat endpoint
+- `src/routes/api/fetch-url/+server.ts` - Content extraction endpoint
+
+**How to test (curl commands):**
+```bash
+# Test /api/chat (requires dev server running)
+curl -X POST http://localhost:5173/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "profile": {
+      "anchors": ["cooking", "video games"],
+      "readingLevel": "high school",
+      "currentTopic": "photosynthesis"
+    },
+    "history": [],
+    "topic": "photosynthesis",
+    "userChoice": {
+      "optionId": "start",
+      "label": "Start learning",
+      "intent": "continue"
+    }
+  }'
+
+# Test /api/fetch-url
+curl -X POST http://localhost:5173/api/fetch-url \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://en.wikipedia.org/wiki/Photosynthesis"}'
+
+# Test validation error
+curl -X POST http://localhost:5173/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{}'
+# Returns: { "error": true, "message": "Invalid request body", "code": "VALIDATION_ERROR" }
+```
+
+**What's available for Stage 6 (Learning Interface):**
+- `POST /api/chat` - Send `{ profile, history, topic, userChoice }`, receive `AIResponse`
+- `POST /api/fetch-url` - Send `{ url }`, receive `ExtractedContent`
+- Structured error responses with user-friendly messages
+
+**Notes:**
+- Endpoints use Stage 2 `createProvider()` and Stage 3 `extractContent()`
+- Validation errors return HTTP 400, server errors return HTTP 500
+- All responses are JSON (success or error)
 
 ### Stage 5: Frontend Stores & Setup Flow - Completed 2026-01-11
 
