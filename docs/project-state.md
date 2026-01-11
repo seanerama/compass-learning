@@ -1,7 +1,7 @@
 # Project State: Compass Learning
 
 **Last Updated**: 2026-01-11
-**Current Stage**: Stage 2 Complete
+**Current Stage**: Stage 3 Complete
 
 ## Overview
 
@@ -13,7 +13,7 @@ This document tracks the current state of the Compass Learning project. Each Sta
 |-------|------|--------|--------|-------|
 | 1 | Project Foundation | Complete | `stage-1-foundation` | All types and project scaffold ready |
 | 2 | AI Provider Layer | Complete | `stage-2-ai-provider` | OpenAI and Anthropic providers with tool use |
-| 3 | Content Extraction | Not Started | `stage-3-content-extraction` | |
+| 3 | Content Extraction | Complete | `stage-3-content-extraction` | URL fetching with Readability extraction |
 | 4 | Backend API Routes | Not Started | `stage-4-api-routes` | |
 | 5 | Frontend Stores & Setup | Not Started | `stage-5-frontend-setup` | |
 | 6 | Learning Interface | Not Started | `stage-6-learning-interface` | |
@@ -29,6 +29,7 @@ This document tracks the current state of the Compass Learning project. Each Sta
 - Placeholder directories for future stages
 - AI Provider abstraction with OpenAI and Anthropic implementations
 - System prompt for learning companion behavior
+- Content extraction service with URL validation and Readability
 - Unit tests with Vitest
 
 ## How to Run
@@ -115,7 +116,33 @@ const response = await provider.chat({
 ```
 
 ### Content Extraction (Stage 3)
-*Not yet available.*
+
+Exported from `$lib/content/extractor.ts`:
+
+```typescript
+// Main function
+extractContent(url: string): Promise<ExtractedContent>
+
+// Error handling
+ContentExtractionError { code, url, message }
+ContentErrorCode = 'FETCH_FAILED' | 'NOT_FOUND' | 'INVALID_URL' | 'PARSE_FAILED' | 'NO_CONTENT'
+```
+
+**Usage:**
+```typescript
+import { extractContent, ContentExtractionError } from '$lib/content/extractor';
+
+try {
+  const content = await extractContent('https://example.com/article');
+  // content: { url, title, content, excerpt }
+} catch (error) {
+  if (error instanceof ContentExtractionError) {
+    console.log(error.code);    // e.g., 'NOT_FOUND'
+    console.log(error.url);     // original URL
+    console.log(error.message); // human-readable message
+  }
+}
+```
 
 ### API Endpoints (Stage 4)
 *Not yet available.*
@@ -135,6 +162,17 @@ Unit tests in `src/lib/ai/provider.test.ts`:
 - `OpenAIProvider` parses tool response correctly
 - `AnthropicProvider` throws if ANTHROPIC_API_KEY not set
 - `AnthropicProvider` parses tool use block correctly
+
+Unit tests in `src/lib/content/extractor.test.ts`:
+- Throws `INVALID_URL` for malformed URLs
+- Throws `INVALID_URL` for non-http(s) protocols
+- Throws `INVALID_URL` for localhost/private IPs
+- Throws `NOT_FOUND` for 404 responses
+- Throws `FETCH_FAILED` for network errors and timeouts
+- Throws `NO_CONTENT` when Readability returns null
+- Returns correct `ExtractedContent` shape for valid content
+- Excerpt handling for long and short articles
+- `ContentExtractionError` has correct properties
 
 Run tests with: `npm run test`
 
@@ -228,3 +266,33 @@ Additional verification:
 - Providers load system prompt from file at module load time
 - Model names configurable via `OPENAI_MODEL` and `ANTHROPIC_MODEL` env vars
 - Errors are logged and re-thrown for API route handling
+
+### Stage 3: Content Extraction - Completed 2026-01-11
+
+**What was implemented:**
+- Content extraction service using Mozilla Readability
+- URL validation (blocks localhost, private IPs, non-http(s) protocols)
+- Fetch with configurable timeout (default 10 seconds)
+- HTML parsing with JSDOM
+- Custom `ContentExtractionError` class with error codes
+- Comprehensive unit tests using Vitest with mocked fetch
+
+**Files created:**
+- `src/lib/content/extractor.ts` - Main extraction logic
+- `src/lib/content/extractor.test.ts` - Unit tests (13 tests)
+
+**How to test:**
+- `npm run test` - runs unit tests (20 total, 13 new for content extraction)
+- `npm run check` - TypeScript compiles with no errors
+- Manual test: Import `extractContent` and call with a real URL
+
+**What's available for Stage 4 (API Routes):**
+- `extractContent(url)` - fetches URL and returns `ExtractedContent`
+- `ContentExtractionError` - custom error class with `code`, `url`, `message`
+- Error codes: `FETCH_FAILED`, `NOT_FOUND`, `INVALID_URL`, `PARSE_FAILED`, `NO_CONTENT`
+
+**Notes:**
+- Uses `@mozilla/readability` for content extraction
+- Uses `jsdom` for HTML parsing
+- Security: Blocks requests to localhost and private IP ranges
+- Returns plain text content (not HTML)
