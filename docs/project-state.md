@@ -1,7 +1,7 @@
 # Project State: Compass Learning
 
 **Last Updated**: 2026-01-11
-**Current Stage**: Stage 3 Complete
+**Current Stage**: Stage 5 Complete
 
 ## Overview
 
@@ -15,7 +15,7 @@ This document tracks the current state of the Compass Learning project. Each Sta
 | 2 | AI Provider Layer | Complete | `stage-2-ai-provider` | OpenAI and Anthropic providers with tool use |
 | 3 | Content Extraction | Complete | `stage-3-content-extraction` | URL fetching with Readability extraction |
 | 4 | Backend API Routes | Not Started | `stage-4-api-routes` | |
-| 5 | Frontend Stores & Setup | Not Started | `stage-5-frontend-setup` | |
+| 5 | Frontend Stores & Setup | Complete | `stage-5-frontend-setup` | Svelte stores and setup flow UI |
 | 6 | Learning Interface | Not Started | `stage-6-learning-interface` | |
 
 ## What's Implemented
@@ -25,11 +25,13 @@ This document tracks the current state of the Compass Learning project. Each Sta
 - ESLint with Svelte plugin
 - Prettier with Svelte support
 - All shared TypeScript types
-- Placeholder routes (/ and /learn)
-- Placeholder directories for future stages
+- Working setup flow on landing page (/)
+- Placeholder /learn route (to be implemented in Stage 6)
 - AI Provider abstraction with OpenAI and Anthropic implementations
 - System prompt for learning companion behavior
 - Content extraction service with URL validation and Readability
+- Frontend stores for learner profile and conversation history
+- SetupForm and TopicInput UI components
 - Unit tests with Vitest
 
 ## How to Run
@@ -148,7 +150,53 @@ try {
 *Not yet available.*
 
 ### Frontend Stores (Stage 5)
-*Not yet available.*
+
+Exported from `$lib/stores/learner.ts`:
+
+```typescript
+// Main store
+learnerStore: Writable<LearnerProfile | null>
+
+// Derived store
+isProfileComplete: Readable<boolean>  // true when anchors >= 3, readingLevel set, topic set
+
+// Helper functions
+updateLearner(profile: Partial<LearnerProfile>): void
+resetLearner(): void
+```
+
+Exported from `$lib/stores/conversation.ts`:
+
+```typescript
+// Main store
+conversationStore: Writable<ConversationTurn[]>
+
+// Helper functions
+addUserTurn(choice: UserChoice): void
+addAssistantTurn(response: AIResponse): void
+getHistory(maxTurns?: number): ConversationTurn[]  // default 15
+clearConversation(): void
+```
+
+**Usage:**
+```typescript
+import { learnerStore, isProfileComplete, updateLearner } from '$lib/stores/learner';
+import { conversationStore, addUserTurn, addAssistantTurn } from '$lib/stores/conversation';
+
+// Update learner profile
+updateLearner({ anchors: ['cooking', 'music', 'games'], readingLevel: 'high school' });
+
+// Check if profile is complete
+$isProfileComplete // true/false
+
+// Add conversation turns
+addUserTurn({ optionId: '1', label: 'Tell me more', intent: 'go_deeper' });
+addAssistantTurn({ explanation: '...', options: [...] });
+```
+
+**Components:**
+- `SetupForm.svelte` - Collects anchors (min 3) and reading level
+- `TopicInput.svelte` - Collects learning topic and optional URL
 
 ### Learning Interface (Stage 6)
 *Not yet available.*
@@ -296,3 +344,46 @@ Additional verification:
 - Uses `jsdom` for HTML parsing
 - Security: Blocks requests to localhost and private IP ranges
 - Returns plain text content (not HTML)
+
+### Stage 5: Frontend Stores & Setup Flow - Completed 2026-01-11
+
+**What was implemented:**
+- Learner store with `learnerStore`, `isProfileComplete`, `updateLearner()`, `resetLearner()`
+- Conversation store with sliding window (max 15 turns) and helper functions
+- SetupForm component collecting anchors (min 3) and reading level
+- TopicInput component collecting learning topic and optional URL
+- Two-step setup flow with progress indicator
+- Root layout with gray background wrapper
+- Form validation with user-friendly error messages
+- Navigation to /learn on completion
+
+**Files created:**
+- `src/lib/stores/learner.ts` - Learner profile store
+- `src/lib/stores/conversation.ts` - Conversation history store
+- `src/lib/components/SetupForm.svelte` - Anchor and reading level collection
+- `src/lib/components/TopicInput.svelte` - Topic selection
+
+**Files modified:**
+- `src/routes/+layout.svelte` - Added gray background and title
+- `src/routes/+page.svelte` - Complete setup flow implementation
+
+**How to test:**
+- `npm run dev` - starts dev server at http://localhost:5173
+- Visit http://localhost:5173 to see the setup flow
+- Add 3+ anchors, enter reading level, click Continue
+- Enter topic, click Start Learning to navigate to /learn
+- `npm run check` - TypeScript compiles with no errors
+- `npm run build` - builds for production
+
+**What's available for Stage 6 (Learning Interface):**
+- `learnerStore` - populated with anchors, readingLevel, currentTopic after setup
+- `conversationStore` - cleared and ready for new conversation
+- `isProfileComplete` - derived store to check if profile is valid
+- `addUserTurn()`, `addAssistantTurn()` - for building conversation history
+- `getHistory()` - for retrieving conversation context (max 15 turns)
+
+**Notes:**
+- Uses Svelte 5 runes (`$state`, `$derived`, `$props`) for reactivity
+- Components use callback props pattern instead of event dispatcher
+- Stores are in-memory only (no persistence) as per POC requirements
+- Setup flow validates that anchors >= 3 before allowing Continue
