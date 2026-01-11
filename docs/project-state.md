@@ -1,7 +1,7 @@
 # Project State: Compass Learning
 
 **Last Updated**: 2026-01-11
-**Current Stage**: Stage 1 Complete
+**Current Stage**: Stage 2 Complete
 
 ## Overview
 
@@ -12,7 +12,7 @@ This document tracks the current state of the Compass Learning project. Each Sta
 | Stage | Name | Status | Branch | Notes |
 |-------|------|--------|--------|-------|
 | 1 | Project Foundation | Complete | `stage-1-foundation` | All types and project scaffold ready |
-| 2 | AI Provider Layer | Not Started | `stage-2-ai-provider` | |
+| 2 | AI Provider Layer | Complete | `stage-2-ai-provider` | OpenAI and Anthropic providers with tool use |
 | 3 | Content Extraction | Not Started | `stage-3-content-extraction` | |
 | 4 | Backend API Routes | Not Started | `stage-4-api-routes` | |
 | 5 | Frontend Stores & Setup | Not Started | `stage-5-frontend-setup` | |
@@ -27,6 +27,9 @@ This document tracks the current state of the Compass Learning project. Each Sta
 - All shared TypeScript types
 - Placeholder routes (/ and /learn)
 - Placeholder directories for future stages
+- AI Provider abstraction with OpenAI and Anthropic implementations
+- System prompt for learning companion behavior
+- Unit tests with Vitest
 
 ## How to Run
 
@@ -49,6 +52,9 @@ npm run lint
 
 # Run TypeScript checks
 npm run check
+
+# Run unit tests
+npm run test
 ```
 
 ## What's Exposed / Available
@@ -79,7 +85,34 @@ ErrorCode (type)
 ```
 
 ### AI Provider (Stage 2)
-*Not yet available.*
+
+Exported from `$lib/ai/provider.ts`:
+
+```typescript
+// Factory function
+createProvider(): AIProvider          // Uses AI_PROVIDER env var
+createProviderByName(name): AIProvider // Manual provider selection
+
+// Interface
+AIProvider { chat(request: ChatRequest): Promise<AIResponse> }
+
+// Request type
+ChatRequest { profile, history, topic, userChoice }
+```
+
+**Usage:**
+```typescript
+import { createProvider } from '$lib/ai/provider';
+
+const provider = createProvider();
+const response = await provider.chat({
+  profile: { anchors: [...], readingLevel: '...', currentTopic: '...' },
+  history: [...],
+  topic: '...',
+  userChoice: { optionId: '...', label: '...', intent: '...' }
+});
+// response: { explanation: string, checkIn?: string, options: Option[] }
+```
 
 ### Content Extraction (Stage 3)
 *Not yet available.*
@@ -95,7 +128,17 @@ ErrorCode (type)
 
 ## Test Coverage
 
-No unit tests required for Stage 1. Verification via:
+Unit tests in `src/lib/ai/provider.test.ts`:
+- `createProviderByName()` returns correct provider for 'openai' and 'anthropic'
+- `createProviderByName()` throws on invalid provider name
+- `OpenAIProvider` throws if OPENAI_API_KEY not set
+- `OpenAIProvider` parses tool response correctly
+- `AnthropicProvider` throws if ANTHROPIC_API_KEY not set
+- `AnthropicProvider` parses tool use block correctly
+
+Run tests with: `npm run test`
+
+Additional verification:
 - `npm run dev` - starts without errors
 - `npm run build` - completes without errors
 - `npm run lint` - passes
@@ -148,3 +191,40 @@ No unit tests required for Stage 1. Verification via:
 - Using Tailwind CSS v4 which uses `@import 'tailwindcss'` syntax instead of `@tailwind` directives
 - PostCSS configured with `@tailwindcss/postcss` plugin
 - ESLint flat config format used (`eslint.config.js`)
+
+### Stage 2: AI Provider Layer - Completed 2026-01-11
+
+**What was implemented:**
+- AI provider abstraction with `createProvider()` factory function
+- OpenAI provider implementation using `gpt-4o` model (configurable via `OPENAI_MODEL` env var)
+- Anthropic provider implementation using `claude-3-5-sonnet-20241022` model (configurable via `ANTHROPIC_MODEL` env var)
+- Both providers use tool/function calling to ensure structured `AIResponse` output
+- System prompt in `src/lib/ai/prompts/companion.md` defining learning companion behavior
+- AI-specific types (`AIProvider`, `ChatRequest`) in `src/lib/ai/types.ts`
+- Unit tests using Vitest in `src/lib/ai/provider.test.ts`
+- Added `@types/node` for Node.js type support
+- Added Vitest configuration in `vite.config.ts`
+
+**Files created:**
+- `src/lib/ai/types.ts` - AI provider interface and ChatRequest type
+- `src/lib/ai/provider.ts` - Provider factory functions
+- `src/lib/ai/openai.ts` - OpenAI provider implementation
+- `src/lib/ai/anthropic.ts` - Anthropic provider implementation
+- `src/lib/ai/prompts/companion.md` - System prompt for learning companion
+- `src/lib/ai/provider.test.ts` - Unit tests
+
+**How to test:**
+- `npm run test` - runs unit tests (7 passing)
+- `npm run check` - TypeScript compiles with no errors
+- Manual integration test requires real API keys in `.env`
+
+**What's available for Stage 4 (API Routes):**
+- `createProvider()` - creates provider based on `AI_PROVIDER` env var
+- `createProviderByName(name)` - creates provider by explicit name
+- `provider.chat(request)` - sends chat request, returns `AIResponse`
+- System prompt automatically loaded and prepended to requests
+
+**Notes:**
+- Providers load system prompt from file at module load time
+- Model names configurable via `OPENAI_MODEL` and `ANTHROPIC_MODEL` env vars
+- Errors are logged and re-thrown for API route handling
