@@ -2,14 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { MessageParam, Tool } from '@anthropic-ai/sdk/resources/messages';
 import type { AIProvider, ChatRequest } from './types';
 import type { AIResponse, OptionIntent } from '$lib/types';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const SYSTEM_PROMPT = readFileSync(join(__dirname, 'prompts/companion.md'), 'utf-8');
+import SYSTEM_PROMPT from './prompts/companion.md?raw';
 
 const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-20241022';
 

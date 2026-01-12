@@ -1,7 +1,7 @@
 # Project State: Compass Learning
 
 **Last Updated**: 2026-01-11
-**Current Stage**: Stage 4 Complete
+**Current Stage**: Stage 6 Complete (POC Complete)
 
 ## Overview
 
@@ -16,22 +16,22 @@ This document tracks the current state of the Compass Learning project. Each Sta
 | 3 | Content Extraction | Complete | `stage-3-content-extraction` | URL fetching with Readability extraction |
 | 4 | Backend API Routes | Complete | `stage-4-api-routes` | Chat and fetch-url endpoints working |
 | 5 | Frontend Stores & Setup | Complete | `stage-5-frontend-setup` | Svelte stores and setup flow UI |
-| 6 | Learning Interface | Not Started | `stage-6-learning-interface` | |
+| 6 | Learning Interface | Complete | `stage-6-learning-interface` | POC fully functional end-to-end |
 
 ## What's Implemented
 
 - SvelteKit project with TypeScript (strict mode)
 - Tailwind CSS v4 with PostCSS
-- ESLint with Svelte plugin
+- ESLint with Svelte plugin and TypeScript support
 - Prettier with Svelte support
 - All shared TypeScript types
 - Working setup flow on landing page (/)
-- Placeholder /learn route (to be implemented in Stage 6)
+- Complete learning interface at /learn
 - AI Provider abstraction with OpenAI and Anthropic implementations
 - System prompt for learning companion behavior
 - Content extraction service with URL validation and Readability
 - Frontend stores for learner profile and conversation history
-- SetupForm and TopicInput UI components
+- SetupForm, TopicInput, ChatMessage, and OptionButtons UI components
 - Unit tests with Vitest
 - API endpoint: POST /api/chat (AI conversation)
 - API endpoint: POST /api/fetch-url (content extraction)
@@ -244,7 +244,28 @@ addAssistantTurn({ explanation: '...', options: [...] });
 - `TopicInput.svelte` - Collects learning topic and optional URL
 
 ### Learning Interface (Stage 6)
-*Not yet available.*
+
+The complete learning experience at `/learn`:
+
+**Components:**
+- `ChatMessage.svelte` - Displays assistant explanations (with markdown) and user selections
+- `OptionButtons.svelte` - Clickable option buttons for user responses
+
+**Page Features:**
+- Redirects to `/` if no learner profile set
+- Makes initial AI call on page load
+- Click-based conversation flow with AI
+- Loading state with animated dots during API calls
+- Error handling with retry button
+- Auto-scroll to newest messages
+- Check-in prompts displayed distinctly
+- "Start Over" button to reset and return to setup
+
+**Usage:**
+1. Complete setup flow at `/`
+2. Navigate to `/learn` (automatic on setup completion)
+3. Read AI explanation and click an option to continue
+4. Conversation builds naturally through click interactions
 
 ## Test Coverage
 
@@ -487,3 +508,87 @@ curl -X POST http://localhost:5173/api/chat \
 - Components use callback props pattern instead of event dispatcher
 - Stores are in-memory only (no persistence) as per POC requirements
 - Setup flow validates that anchors >= 3 before allowing Continue
+
+### Stage 6: Learning Interface - Completed 2026-01-11
+
+**What was implemented:**
+- ChatMessage component with basic markdown rendering (bold, italic, headers, lists)
+- OptionButtons component with accessible, mobile-friendly buttons
+- Complete learning page at `/learn` with:
+  - Profile validation and redirect to setup if incomplete
+  - Initial AI call on page load
+  - Click → API → display conversation flow
+  - Loading state with animated dots
+  - Error handling with retry button
+  - Auto-scroll to new messages using `$effect` and `tick()`
+  - Check-in prompt display with distinct styling
+  - "Start Over" button to reset session
+- Fixed ESLint configuration to support TypeScript in Svelte files
+- Fixed AI provider imports to use Vite's `?raw` import for production builds
+
+**Files created:**
+- `src/lib/components/ChatMessage.svelte` - Message display component
+- `src/lib/components/OptionButtons.svelte` - Clickable options component
+
+**Files modified:**
+- `src/routes/learn/+page.svelte` - Complete learning interface implementation
+- `src/lib/ai/openai.ts` - Changed to Vite `?raw` import for system prompt
+- `src/lib/ai/anthropic.ts` - Changed to Vite `?raw` import for system prompt
+- `src/lib/components/SetupForm.svelte` - Added key to `{#each}` block
+- `src/app.d.ts` - Added TypeScript declaration for `?raw` imports
+- `eslint.config.js` - Added TypeScript support for Svelte files
+
+**How to test the full flow:**
+1. `npm run dev` - start development server
+2. Visit http://localhost:5173
+3. Complete setup:
+   - Add 3+ knowledge anchors (e.g., "cooking", "video games", "music")
+   - Enter reading level (e.g., "high school")
+   - Click Continue
+   - Enter a topic to learn (e.g., "photosynthesis")
+   - Click Start Learning
+4. On the /learn page:
+   - Wait for initial AI response to load
+   - Click any option to continue the conversation
+   - Observe loading state during API calls
+   - Try multiple turns to build conversation
+   - Click "Start Over" to reset and return to setup
+
+**Verification commands:**
+```bash
+npm run check   # TypeScript compiles with no errors
+npm run lint    # ESLint passes
+npm run build   # Production build succeeds
+npm run test    # All 20 unit tests pass
+```
+
+**Known limitations:**
+- Markdown rendering is basic (no code blocks, links, or images)
+- No conversation persistence (refreshing page loses history)
+- Check-in prompts are optional and depend on AI response
+- No offline support or graceful degradation
+
+**Notes:**
+- Uses Svelte 5 runes throughout (`$state`, `$derived`, `$effect`, `$props`)
+- Auto-scroll uses `tick()` to wait for DOM update before scrolling
+- Components use callback props pattern consistent with Stage 5
+- ESLint required `typescript-eslint` package for TypeScript support in Svelte files
+
+---
+
+## POC Complete
+
+The Compass Learning POC is now fully functional. Users can:
+1. Set up their learner profile with knowledge anchors and reading level
+2. Choose a topic to learn
+3. Interact with an AI learning companion through click-based conversation
+4. Navigate learning through various intents (go deeper, examples, different angles, etc.)
+5. Reset and start over at any time
+
+**Recommended next steps for production:**
+- Add conversation persistence (localStorage or database)
+- Implement URL content extraction in the learning flow
+- Add more sophisticated markdown rendering
+- Implement session management and user authentication
+- Add analytics and learning progress tracking
+- Conduct user testing with ADHD learners

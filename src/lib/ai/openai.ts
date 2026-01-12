@@ -2,14 +2,7 @@ import OpenAI from 'openai';
 import type { ChatCompletionMessageParam, ChatCompletionTool } from 'openai/resources/chat/completions';
 import type { AIProvider, ChatRequest } from './types';
 import type { AIResponse, OptionIntent } from '$lib/types';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const SYSTEM_PROMPT = readFileSync(join(__dirname, 'prompts/companion.md'), 'utf-8');
+import SYSTEM_PROMPT from './prompts/companion.md?raw';
 
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o';
 

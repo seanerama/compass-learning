@@ -84,7 +84,7 @@
     <!-- Anchor Chips -->
     {#if anchors.length > 0}
       <div class="flex flex-wrap gap-2">
-        {#each anchors as anchor}
+        {#each anchors as anchor (anchor)}
           <span
             class="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full"
           >
